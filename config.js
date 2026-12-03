@@ -1,2 +1,2 @@
-window.SUPA_URL = 'https://eaofabpklrisrahqlysm.supabase.co';
+window.SUPA_URL = window.location.origin + '/sb';
 window.SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhb2ZhYnBrbHJpc3JhaHFseXNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjEyNzksImV4cCI6MjExMTg5NzI3OX0.FFKJesT33hWvN27TcLtUIp00ZK-RCPhTuvAHzGPAuPA';
