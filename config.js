@@ -1,5 +1,2 @@
-// Pega aquí los datos públicos de tu proyecto Supabase (Settings > API).
-// La clave "anon" es pública por diseño: la seguridad la dan las reglas RLS del schema.
-// NUNCA pegues aquí la clave service_role.
-window.SUPA_URL = '';
-window.SUPA_KEY = '';
+window.SUPA_URL = 'https://eaofabpklrisrahqlysm.supabase.co';
+window.SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhb2ZhYnBrbHJpc3JhaHFseXNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjEyNzksImV4cCI6MjExMTg5NzI3OX0.FFKJesT33hWvN27TcLtUIp00ZK-RCPhTuvAHzGPAuPA';
