@@ -1,0 +1,109 @@
+import { createClient } from '@supabase/supabase-js';
+import crypto from 'node:crypto';
+
+const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const TG = 'https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN;
+const METHODS = ['Pago Móvil', 'Transferencia', 'USDT Binance'];
+const r2 = n => Math.round(n * 100) / 100;
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+class HttpErr extends Error { constructor(s, m) { super(m); this.s = s; } }
+
+export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
+  let oid = null;
+  try {
+    const b = req.body || {}, c = b.customer || {}, p = b.pay || {};
+    const name = String(c.n || '').trim().slice(0, 80);
+    const phone = String(c.t || '').replace(/[^\d+\-\s]/g, '').trim().slice(0, 20);
+    const email = String(c.e || '').trim().slice(0, 120);
+    const addr = String(c.a || '').trim().slice(0, 200);
+    const mode = b.mode, zone = String(b.zone || '');
+    const method = String(p.method || ''), bank = String(p.bank || '').trim().slice(0, 60), ref = String(p.ref || '').trim().slice(0, 80);
+    if (!name || phone.replace(/\D/g, '').length < 10) throw new HttpErr(400, 'Indica tu nombre y teléfono.');
+    if (!['retiro', 'domicilio'].includes(mode)) throw new HttpErr(400, 'Modalidad de entrega inválida.');
+    if (mode === 'domicilio' && addr.length < 6) throw new HttpErr(400, 'Indica la dirección de entrega.');
+    if (!METHODS.includes(method) || !bank || ref.length < 4) throw new HttpErr(400, 'Datos de pago incompletos.');
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(b.receipt || '');
+    if (!m) throw new HttpErr(400, 'Adjunta la foto de tu comprobante.');
+    const img = Buffer.from(m[1], 'base64');
+    if (img.length > 2_000_000) throw new HttpErr(400, 'El comprobante pesa demasiado.');
+
+    // Carrito: los precios SIEMPRE se leen de la base de datos, nunca del navegador.
+    if (!Array.isArray(b.items) || !b.items.length || b.items.length > 80) throw new HttpErr(400, 'Tu carrito está vacío.');
+    const qty = new Map();
+    for (const it of b.items) {
+      const n = Math.floor(+it.qty);
+      if (!/^[0-9a-f-]{36}$/i.test(String(it.id)) || !(n >= 1 && n <= 99)) throw new HttpErr(400, 'Carrito inválido.');
+      qty.set(it.id, (qty.get(it.id) || 0) + n);
+    }
+    const { data: prods, error: pe } = await sb.from('products').select('id,name,price,has_iva').in('id', [...qty.keys()]).eq('active', true);
+    if (pe) throw pe;
+    if (prods.length !== qty.size) throw new HttpErr(409, 'Algún producto ya no está disponible. Actualiza la página.');
+    const { data: st, error: se } = await sb.from('settings').select('*');
+    if (se) throw se;
+    const S = Object.fromEntries(st.map(x => [x.key, x.value]));
+    const IVA = +S.iva || 0.16, RATE = +S.tasa_bs || 0;
+
+    let sub = 0, iva = 0; const rows = [];
+    for (const pr of prods) {
+      const q = qty.get(pr.id), line = r2(+pr.price * q);
+      sub += line; if (pr.has_iva) iva += line - line / (1 + IVA);
+      rows.push({ product_id: pr.id, name: pr.name, qty: q, unit_price: +pr.price, has_iva: pr.has_iva });
+    }
+    let d = 0, night = false;
+    if (mode === 'domicilio') {
+      const base = parseFloat(S['delivery_' + zone.toLowerCase()]);
+      if (!(base >= 0)) throw new HttpErr(400, 'Zona de entrega inválida.');
+      const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Caracas' }).format(new Date())) % 24;
+      night = h >= (+S.night_from || 21) || h < (+S.night_to || 5);
+      d = r2(base * (night ? 1 + (+S.night_surcharge || 0.6) : 1));
+    }
+    sub = r2(sub); iva = r2(iva);
+    const total = r2(sub + d), base = r2(sub - iva);
+
+    const token = crypto.randomBytes(16).toString('hex');
+    const { data: o, error: oe } = await sb.from('orders').insert({
+      customer_name: name, customer_phone: phone, customer_email: email || null, mode,
+      zone: mode === 'domicilio' ? zone : null, address: mode === 'domicilio' ? addr : null,
+      base, iva, delivery: d, total, rate: RATE, night, status: 'en_revision', token
+    }).select('id').single();
+    if (oe) throw oe;
+    oid = o.id;
+    const { error: ie } = await sb.from('order_items').insert(rows.map(r => ({ ...r, order_id: oid })));
+    if (ie) throw ie;
+    const { error: pay } = await sb.from('payments').insert({ order_id: oid, method, bank, reference: ref, amount: total });
+    if (pay) throw pay.code === '23505' ? new HttpErr(409, 'Esa referencia de pago ya fue registrada. Revisa el número.') : pay;
+    await sb.storage.from('receipts').upload(`${oid}.jpg`, img, { contentType: 'image/jpeg', upsert: true });
+
+    // Aviso a Telegram con botones Aprobar / Rechazar
+    const money = method === 'USDT Binance' ? total.toFixed(2) + ' USDT' : 'Bs. ' + (total * RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const caption = n => {
+      const lines = rows.slice(0, n).map(r => `${r.qty} × ${esc(r.name.slice(0, 35))}`);
+      if (rows.length > n) lines.push(`… y ${rows.length - n} más`);
+      return `🛒 <b>NUEVO PEDIDO #${oid}</b>\n👤 ${esc(name)}\n📞 ${esc(phone)}` + (email ? `\n📧 ${esc(email)}` : '') +
+        (mode === 'domicilio' ? `\n🛵 Domicilio · ${esc(zone)}${night ? ' (recargo nocturno)' : ''}\n📍 ${esc(addr)}` : '\n🏪 Retiro en tienda') +
+        `\n\n${lines.join('\n')}\n\nSubtotal sin IVA: $${base.toFixed(2)}\nIVA incluido: $${iva.toFixed(2)}` + (d ? `\nDelivery: $${d.toFixed(2)}` : '') +
+        `\n<b>TOTAL: $${total.toFixed(2)}</b> (${money})\n\n💳 ${esc(method)} · ${esc(bank)}\n🔖 Ref: ${esc(ref)}`;
+    };
+    let n = 10, cap = caption(n);
+    while (cap.length > 1000 && n > 2) cap = caption(--n);
+    const fd = new FormData();
+    fd.append('chat_id', process.env.TELEGRAM_CHAT_ID);
+    fd.append('photo', new Blob([img], { type: 'image/jpeg' }), 'comprobante.jpg');
+    fd.append('caption', cap); fd.append('parse_mode', 'HTML');
+    fd.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: '✅ Aprobar pago', callback_data: 'ok:' + oid }, { text: '❌ Rechazar', callback_data: 'no:' + oid }]] }));
+    try {
+      const tj = await (await fetch(TG + '/sendPhoto', { method: 'POST', body: fd })).json();
+      if (tj.ok) await sb.from('orders').update({ telegram_msg_id: tj.result.message_id }).eq('id', oid);
+      else console.error('Telegram:', tj);
+    } catch (e) { console.error('Telegram:', e); }
+
+    return res.status(200).json({ id: oid, token, total });
+  } catch (e) {
+    if (oid) await sb.from('orders').delete().eq('id', oid);
+    console.error(e);
+    return res.status(e.s || 500).json({ error: e.s ? e.message : 'Error interno. Intenta de nuevo.' });
+  }
+}
