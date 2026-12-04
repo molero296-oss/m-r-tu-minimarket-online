@@ -250,13 +250,31 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 .pic img{display:block;margin:0 auto;max-height:92px;font-size:10px;color:transparent}
 .arow .th{overflow:hidden}
 .arow img{font-size:8px;color:transparent}
+/* fotos reales en banner y promos */
+.banner.ph{background-size:cover;background-position:center;min-height:150px;align-items:flex-end}
+.banner.ph .em{display:none}
+.banner.ph h2,.banner.ph li{text-shadow:0 1px 6px #000}
+.pb.ph{min-height:100px;align-items:flex-end;background-size:cover;background-position:center;text-shadow:0 1px 6px #000}
+.pb.ph span{display:none}
+/* zoom de fotos */
+.pic{position:relative}
+.pic img{cursor:zoom-in}
+.zm{position:absolute;right:2px;bottom:2px;width:28px;height:28px;border-radius:50%;border:1px solid #0f7fa6;background:#041233dd;font-size:13px;display:grid;place-items:center;padding:0}
+.zv{position:fixed;inset:0;z-index:70;background:#000000eb;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:10px}
+.zv.show{display:flex}
+.zw{width:100%;max-width:560px;max-height:72vh;overflow:auto;background:#fff;border-radius:12px}
+.zw img{display:block;width:100%;height:auto;cursor:zoom-in}
+.zw img.z{width:250%;max-width:none;cursor:zoom-out}
+.zv p{margin:0;font-weight:700;text-align:center}
+.zv small{color:var(--mu)}
+.zx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;float:none}
 .vac{background:none;border:1px solid #ff4d6d;color:#ff8fa3;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:600;margin-top:12px;width:100%}
 </style></head><body>
 <div class="wrap">
 <div class="top"><div class="row"><button class="bg" onclick="openDr()" aria-label="Menú">☰</button><div class="logo"><svg width="40" height="34" viewBox="0 0 46 40" fill="none" stroke="#00f5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h30M6 15h24M10 22h20M36 4l-4 24H14L10 4H2"/><circle cx="16" cy="34" r="3"/><circle cx="30" cy="34" r="3"/></svg><b>M&amp;R</b><small>TU MINI-MARKET<br>ON LINE</small></div><button class="bg cartb" onclick="openCart()" aria-label="Carrito">🛒<i id="cb">0</i></button><button class="bg" id="avatar" aria-label="Administrador">⚙️</button></div>
 <div class="search"><input id="q" placeholder="Buscar en M&amp;R..." aria-label="Buscar"><span>🔍</span></div></div>
 <div class="wrap"><div id="home"><div id="bn" style="margin-top:16px"></div>
-<div class="promos"><button class="pb" onclick="pick('viveres')"><span>🍚</span>Nuevo arroz y pastas</button><button class="pb" onclick="pick('Ofertas')"><span>🏷️</span>Descubre lo nuevo para ti</button></div>
+<div class="promos"><button class="pb" id="pb1" onclick="pick('viveres')"><span>🍚</span>Nuevo arroz y pastas</button><button class="pb" id="pb2" onclick="pick('Ofertas')"><span>🏷️</span>Descubre lo nuevo para ti</button></div>
 <h3 class="sec">Categorías</h3><div class="cg" id="cg"></div></div><div id="list"></div></div>
 <nav><button class="on" onclick="pick('Todo')"><span>🏠</span>Inicio</button><button onclick="openDr()"><span>▦</span>Categorías</button><button onclick="pick('Ofertas')"><span>🏷️</span>Ofertas</button><button onclick="openCart()"><span>🛒</span>Mi Carrito<small id="nc">(0 items - $0,00)</small></button><button onclick="openAuth()"><span>⚙️</span><b id="np" style="font-weight:500">Admin</b></button></nav>
 <a class="wa" href="https://wa.me/584145550123" target="_blank" rel="noopener" aria-label="WhatsApp">💬<i>1</i></a>
@@ -264,6 +282,7 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 
 <button class="tg" id="tgb" onclick="openTg()">✈️ Ver Telegram del dueño (demo)</button>
 <div class="toast" id="toast"></div>
+<div class="zv" id="zv" onclick="if(event.target.id=='zv')zc()"><button class="x zx" onclick="zc()" aria-label="Cerrar">✕</button><div class="zw" id="zw"><img id="zi" alt="" onclick="zt(this)"></div><p id="zn"></p><small>Toca la foto para acercar o alejar</small></div>
 <div class="ov" id="ov"><div class="sheet" id="sh"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
@@ -285,7 +304,7 @@ const DEMO_D=[
 ['farmacia','Farmacia','💊',[['dolor-fiebre','Dolor y fiebre'],['gripe-alergia','Gripe y alergia'],['digestivo','Estómago y digestivo'],['primeros-auxilios','Primeros auxilios'],['vitaminas','Vitaminas y suplementos']]]
 ];
 const MENU=['Nosotros','Formas de pago','Preguntas frecuentes','Contáctanos'];
-const SL=[['🚀 ¡ENTREGA EN 30 MINUTOS!','Tu mercado a tiempo en casa','Envío gratis hoy en tu primera compra','🧺'],['🌽 HARINAS Y CEREALES','Los básicos de tu despensa','Todo en un solo pedido','🍚']];
+const SL=[['🚀 ¡ENTREGA EN 30 MINUTOS!','Tu mercado a tiempo en casa','Envío gratis hoy en tu primera compra','🧺','banner-1.jpg'],['🌽 HARINAS Y CEREALES','Los básicos de tu despensa','Todo en un solo pedido','🍚','banner-2.jpg']];
 const DEMO_P=[
 ['Harina de Maíz Blanco P.A.N. • 1 Kg','viveres','🌽',1.30,0,'Empresas Polar','Más Vendido','harinas','images/viveres/harina-pan.jpg'],
 ['Afrecho Seleccionado La Rosa • 200g','viveres','🌾',1.90,0,'','Integral','avena-cereales','images/viveres/afrecho-la-rosa.jpg'],
@@ -346,13 +365,18 @@ function render(){const sv=[...document.querySelectorAll('.hs')].map(e=>e.scroll
   h+=L.length?`<div class="grid">${L.map(x=>card(x.p,x.i)).join('')}</div>`:'<p style="color:var(--mu)">Aún no hay productos aquí. ¡Pronto agregaremos más!</p>'}
  $('list').innerHTML=h;document.querySelectorAll('.hs').forEach((e,k)=>e.scrollLeft=sv[k]||0);count()}
 function card(p,i){const q=qs[i]||1,n=cart[i];
- return `<div class="card">${p[6]?`<span class="tag ${p[6]=='Integral'?'i':''}">${p[6]=='Más Vendido'?'🔥 ':''}${p[6]}</span>`:''}<div class="pic">${p[8]?`<img src="${imgUrl(p[8])}" alt="" loading="lazy" onerror="this.outerHTML='${p[2]}'">`:p[2]}</div><h4>${p[0]}</h4><div class="pr"><b>${f(p[3])}</b><small>${bs(p[3])}</small>${p[4]?'<small class="iv">IVA incluido</small>':''}</div>
+ return `<div class="card">${p[6]?`<span class="tag ${p[6]=='Integral'?'i':''}">${p[6]=='Más Vendido'?'🔥 ':''}${p[6]}</span>`:''}<div class="pic">${p[8]?`<img src="${imgUrl(p[8])}" alt="" loading="lazy" onclick="zoom(${i})" onerror="const z=this.nextElementSibling;if(z)z.remove();this.outerHTML='${p[2]}'"><button class="zm" onclick="zoom(${i})" aria-label="Ampliar foto">🔍</button>`:p[2]}</div><h4>${p[0]}</h4><div class="pr"><b>${f(p[3])}</b><small>${bs(p[3])}</small>${p[4]?'<small class="iv">IVA incluido</small>':''}</div>
  <div class="qty"><button aria-label="Menos" onclick="qd(${i},-1)">−</button><span>${q}</span><button aria-label="Más" onclick="qd(${i},1)">+</button></div>
  <button class="add" onclick="add(${i})">${n?'✓ En el carrito ('+n+')':'Añadir al carrito'}</button><button class="lst" onclick="tl(${i})">${list[i]?'♥ En mi lista':'+ Agregar a mi lista'}</button></div>`}
 function qd(i,d){qs[i]=Math.max(1,(qs[i]||1)+d);render()}
 function add(i){cart[i]=(cart[i]||0)+(qs[i]||1);qs[i]=1;render();toast('Agregado al carrito')}
 function tl(i){list[i]=!list[i];render();toast(list[i]?'Guardado en tu lista':'Quitado de tu lista')}
-function banner(){const s=SL[sl];$('bn').innerHTML=`<div class="banner" style="margin:0"><div><h2>${s[0]}</h2><ul><li>${s[1]}</li><li>${s[2]}</li></ul><div class="dots">${SL.map((_,j)=>`<i class="${j==sl?'on':''}" onclick="sl=${j};banner()"></i>`).join('')}</div></div><div class="em">${s[3]}</div></div>`}
+const PH={};function ph(u){if(!u)return false;if(u in PH)return PH[u];PH[u]=null;const im=new Image();im.onload=()=>{PH[u]=true;banner();promos()};im.onerror=()=>{PH[u]=false};im.src=u;return null}
+function promos(){[['pb1','promo-1.jpg'],['pb2','promo-2.jpg']].forEach(([id,u])=>{const e=$(id);if(e&&ph(u)===true){e.classList.add('ph');e.style.backgroundImage=`linear-gradient(0deg,#020817f0 10%,#02081722 70%),url(${u})`}})}
+function zoom(i){const p=P[i];if(!p||!p[8])return;const im=$('zi');im.classList.remove('z');im.src=imgUrl(p[8]);$('zn').textContent=p[0];$('zv').classList.add('show')}
+function zt(im){im.classList.toggle('z');const w=$('zw');requestAnimationFrame(()=>{w.scrollLeft=(im.offsetWidth-w.clientWidth)/2;w.scrollTop=(im.offsetHeight-w.clientHeight)/2})}
+function zc(){$('zv').classList.remove('show')}
+function banner(){const s=SL[sl],fo=ph(s[4])===true;$('bn').innerHTML=`<div class="banner${fo?' ph':''}" style="margin:0${fo?`;background-image:linear-gradient(90deg,#020817f0 0%,#020817a6 55%,#02081733 100%),url(${s[4]})`:''}"><div><h2>${s[0]}</h2><ul><li>${s[1]}</li><li>${s[2]}</li></ul><div class="dots">${SL.map((_,j)=>`<i class="${j==sl?'on':''}" onclick="sl=${j};banner()"></i>`).join('')}</div></div><div class="em">${s[3]}</div></div>`}
 function openDr(){drawer();$('dr').classList.add('show')}
 function dc(){$('dr').classList.remove('show')}
 function drawer(){$('dp').innerHTML=`<div class="tabs"><button class="${tab?'':'on'}" onclick="tab=0;drawer()">CATEGORÍAS</button><button class="${tab?'on':''}" onclick="tab=1;drawer()">MENÚ</button></div>`+(tab?MENU.map(m=>`<button class="di" onclick="dc();info('${m}')">${m}</button>`).join('')+'<button class="di" onclick="pick(\'Mi lista\')">♡ Listas de compras</button>':'<button class="di" onclick="pick(\'Todo\')">Inicio</button>'+D.filter(d=>d[4]!==0).map(d=>`<button class="di" onclick="openS=openS=='${d[0]}'?'':'${d[0]}';drawer()">${d[1]}<span>${openS==d[0]?'▾':'›'}</span></button>`+(openS==d[0]?`<button class="di sb" onclick="pick('${d[0]}')">Ver todo</button>`+d[3].map(s=>`<button class="di sb" onclick="pick('${d[0]}','${s[0]}')">${s[1]}</button>`).join(''):'')).join('')+'<button class="di" onclick="pick(\'Ofertas\')">Ofertas</button>')}
@@ -363,7 +387,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 function show(h){$('sh').innerHTML=h;$('ov').classList.add('show')}
 function close_(){$('ov').classList.remove('show')}
 $('ov').addEventListener('click',e=>{if(e.target.id=='ov')close_()});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'){close_();dc()}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'){close_();dc();zc()}});
 setInterval(()=>{if($('bn').firstChild){sl=(sl+1)%SL.length;banner()}},5000);
 const X='<button class="x" onclick="close_()" aria-label="Cerrar">✕</button>';
 
@@ -553,7 +577,7 @@ $('q').addEventListener('input',render);$('avatar').onclick=openAuth;
   sb=supabase.createClient(window.SUPA_URL,window.SUPA_KEY);
   try{await loadRemote()}catch(e){console.error(e);$('home').style.display='none';$('list').innerHTML='<p style="color:var(--mu)">No pudimos cargar la tienda. Revisa tu conexión e intenta de nuevo en unos minutos.</p>';return}
  }else{const s=await DB.get();if(s&&s.D&&s.P){D=s.D;P=s.P;if(s.ACC)ACC=s.ACC}}
- render();banner();cgrid();
+ render();banner();promos();cgrid();
  if(sb){const {data}=await sb.auth.getSession();if(data.session){const {data:pr}=await sb.from('profiles').select('is_admin').eq('id',data.session.user.id).single();if(pr&&pr.is_admin){isA=true;try{await loadRemote();render();cgrid()}catch(e){}}}}
 })();
 </script></body></html>
