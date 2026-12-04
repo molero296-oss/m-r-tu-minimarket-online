@@ -1,0 +1,21 @@
+import { createClient } from '@supabase/supabase-js';
+
+const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+
+export default async function handler(req, res) {
+  // Solo Vercel Cron (o quien tenga el CRON_SECRET) puede ejecutar esto.
+  if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).end();
+  try {
+    const r = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { headers: { accept: 'application/json' } });
+    if (!r.ok) throw new Error('DolarAPI respondió ' + r.status);
+    const j = await r.json();
+    const tasa = Math.round(Number(j.promedio) * 100) / 100;
+    if (!(tasa > 1)) throw new Error('Tasa inválida: ' + j.promedio);
+    const { error } = await sb.from('settings').upsert({ key: 'tasa_bs', value: tasa }, { onConflict: 'key' });
+    if (error) throw error;
+    return res.status(200).json({ ok: true, tasa, fecha: j.fechaActualizacion });
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ ok: false, error: String(e.message || e) });
+  }
+}
