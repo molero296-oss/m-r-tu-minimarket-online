@@ -26,12 +26,14 @@ export default async function handler(req, res) {
     let ref = isCash ? '' : String(p.ref || '').trim().slice(0, 80);
     const cashGiven = isCash ? Math.round(Number(p.cash) * 100) / 100 : 0;
     const changeTo = isCash ? String(p.change || '').trim().slice(0, 120) : '';
+    const serial = isCash ? String(p.serial || '').toUpperCase().replace(/[^A-Z0-9 ,\-]/g, '').trim().slice(0, 120) : '';
     if (!name || phone.replace(/\D/g, '').length < 10) throw new HttpErr(400, 'Indica tu nombre y teléfono.');
     if (!['retiro', 'domicilio'].includes(mode)) throw new HttpErr(400, 'Modalidad de entrega inválida.');
     if (mode === 'domicilio' && addr.length < 6) throw new HttpErr(400, 'Indica la dirección de entrega.');
     if (!METHODS.includes(method)) throw new HttpErr(400, 'Datos de pago incompletos.');
     if (!isCash && (!bank || ref.length < 4)) throw new HttpErr(400, 'Datos de pago incompletos.');
     if (isCash && !(cashGiven > 0 && cashGiven <= 10000)) throw new HttpErr(400, 'Indica con cuánto vas a pagar.');
+    if (isCash && serial.replace(/[^A-Z0-9]/g, '').length < 6) throw new HttpErr(400, 'Escribe el serial del billete.');
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(b.receipt || '');
     if (!m) throw new HttpErr(400, 'Adjunta la foto de tu comprobante.');
     const img = Buffer.from(m[1], 'base64');
@@ -89,7 +91,7 @@ export default async function handler(req, res) {
     }).select('id').single();
     if (oe) throw oe;
     oid = o.id;
-    if (isCash) ref = 'EFECTIVO-' + oid;
+    if (isCash) ref = ('EFECTIVO-' + oid + ' ' + serial).slice(0, 80);
     const { error: ie } = await sb.from('order_items').insert(rows.map(r => ({ ...r, order_id: oid })));
     if (ie) throw ie;
     const { error: pay } = await sb.from('payments').insert({ order_id: oid, method, bank, reference: ref, amount: total });
@@ -108,7 +110,7 @@ export default async function handler(req, res) {
         (disc ? `\nDescuento divisas: −$${disc.toFixed(2)}` : '') +
         `\n<b>TOTAL: $${total.toFixed(2)}</b> (${money})\n\n` +
         (isCash
-          ? `💵 <b>Efectivo en divisas</b>\nPaga con: $${cashGiven.toFixed(2)}` + (vuelto > 0 ? ` → <b>vuelto $${vuelto.toFixed(2)}</b>` : ' (monto exacto)') +
+          ? `💵 <b>Efectivo en divisas</b>\n🔢 Serial: ${esc(serial)}\nPaga con: $${cashGiven.toFixed(2)}` + (vuelto > 0 ? ` → <b>vuelto $${vuelto.toFixed(2)}</b>` : ' (monto exacto)') +
             (vuelto > 0 && changeTo ? `\nSi no hay vuelto en $, enviar Bs a: ${esc(changeTo)}` : '') +
             (vuelto > 0 ? `\n⚠️ Confirma al cliente si hay vuelto en divisas antes de aprobar.` : '')
           : `💳 ${esc(method)} · ${esc(bank)}\n🔖 Ref: ${esc(ref)}`);
