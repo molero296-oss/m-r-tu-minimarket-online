@@ -352,7 +352,8 @@ const DEMO_P=[
 ['Vitamina C 500mg • 30 tabletas','farmacia','🍊',4.50,0,'Venta libre','','vitaminas']
 ];
 let D=DEMO_D,P=DEMO_P,sb=null;
-const NIGHT={s:.6,from:21,to:5};
+const NIGHT={s:.5,from:19,to:5};let CASHD=.05;const CASH='Efectivo $';
+const hh=h=>((h%12)||12)+':00 '+(h<12?'a. m.':'p. m.');
 const cart={},qs={},list={};let cat='Todo',sub='',user=null,mode='retiro',pm='Pago Móvil',order=null,tab=0,openS='',sl=0;
 const f=n=>'$'+n.toFixed(2).replace('.',','),bs=n=>'Bs. '+(n*RATE).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const $=id=>document.getElementById(id);
@@ -382,7 +383,7 @@ function openDr(){drawer();$('dr').classList.add('show')}
 function dc(){$('dr').classList.remove('show')}
 function drawer(){$('dp').innerHTML=`<div class="tabs"><button class="${tab?'':'on'}" onclick="tab=0;drawer()">CATEGORÍAS</button><button class="${tab?'on':''}" onclick="tab=1;drawer()">MENÚ</button></div>`+(tab?MENU.map(m=>`<button class="di" onclick="dc();info('${m}')">${m}</button>`).join('')+'<button class="di" onclick="pick(\'Mi lista\')">♡ Listas de compras</button>':'<button class="di" onclick="pick(\'Todo\')">Inicio</button>'+D.filter(d=>d[4]!==0).map(d=>`<button class="di" onclick="openS=openS=='${d[0]}'?'':'${d[0]}';drawer()">${d[1]}<span>${openS==d[0]?'▾':'›'}</span></button>`+(openS==d[0]?`<button class="di sb" onclick="pick('${d[0]}')">Ver todo</button>`+d[3].map(s=>`<button class="di sb" onclick="pick('${d[0]}','${s[0]}')">${s[1]}</button>`).join(''):'')).join('')+'<button class="di" onclick="pick(\'Ofertas\')">Ofertas</button>')}
 function totals(){let sub=0,iva=0;for(const i in cart){const p=P[i],l=p[3]*cart[i];sub+=l;if(p[4])iva+=l-l/(1+IVA)}
- const d=mode=='domicilio'&&sub>0?delivery():0;return{sub,iva,d,tot:sub+d}}
+ const d=mode=='domicilio'&&sub>0?delivery():0,disc=pm==CASH?Math.round((sub+d)*CASHD*100)/100:0;return{sub,iva,d,disc,tot:sub+d-disc}}
 function count(){const n=Object.values(cart).reduce((a,b)=>a+b,0),t=totals();$('nc').textContent=`(${n} items - ${f(t.sub)})`;$('cb').textContent=n}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',1800)}
 function show(h){$('sh').innerHTML=h;$('ov').classList.add('show')}
@@ -392,7 +393,7 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'){close_();dc();zc()}}
 setInterval(()=>{if($('bn').firstChild){sl=(sl+1)%SL.length;banner()}},5000);
 const X='<button class="x" onclick="close_()" aria-label="Cerrar">✕</button>';
 
-function adm(){show(`${X}<h2>Panel de administrador</h2><p class="sub">${sb?'Los cambios se guardan en tu base de datos.':'Modo demo: se guardan solo en este navegador.'}</p><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button class="${at==0?'on':''}" onclick="at=0;ed=null;adm()">PRODUCTOS</button><button class="${at==1?'on':''}" onclick="rd();at=1;ed=null;adm()">DEPTOS.</button><button class="${at==2?'on':''}" onclick="rd();at=2;ed=null;adm()">CUENTAS</button></div>${at==2?admC():at==1?admD():ed!==null?admF():admP()}<button class="btn s" onclick="outA()">Cerrar sesión</button><button class="btn s" onclick="nightSim=nightSim===null?true:nightSim===true?false:null;adm()">Simular hora del delivery: ${nightSim===null?'automática':nightSim?'después de 9 pm':'antes de 9 pm'}</button>${sb?'':'<button class="btn s" onclick="DB.set(null).then(()=>location.reload())">Restablecer datos del demo</button>'}`)}
+function adm(){show(`${X}<h2>Panel de administrador</h2><p class="sub">${sb?'Los cambios se guardan en tu base de datos.':'Modo demo: se guardan solo en este navegador.'}</p><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button class="${at==0?'on':''}" onclick="at=0;ed=null;adm()">PRODUCTOS</button><button class="${at==1?'on':''}" onclick="rd();at=1;ed=null;adm()">DEPTOS.</button><button class="${at==2?'on':''}" onclick="rd();at=2;ed=null;adm()">CUENTAS</button></div>${at==2?admC():at==1?admD():ed!==null?admF():admP()}<button class="btn s" onclick="outA()">Cerrar sesión</button><button class="btn s" onclick="nightSim=nightSim===null?true:nightSim===true?false:null;adm()">Simular hora del delivery: ${nightSim===null?'automática':nightSim?'después de las '+hh(NIGHT.from):'antes de las '+hh(NIGHT.from)}</button>${sb?'':'<button class="btn s" onclick="DB.set(null).then(()=>location.reload())">Restablecer datos del demo</button>'}`)}
 let aqv='';const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function fa(){const t=nrm(aqv.trim());let n=0;document.querySelectorAll('#al .arow').forEach(r=>{const v=!t||r.dataset.n.includes(t);r.style.display=v?'':'none';if(v)n++});const c=$('ac');if(c)c.textContent=t?n+' resultado'+(n==1?'':'s'):P.length+' productos'}
 function admP(){const t=nrm(aqv.trim());return `<button class="btn" onclick="ed=-1;eimg=null;adm()">+ Nuevo producto</button><input class="in" id="aq" type="search" placeholder="🔍 Buscar producto o marca..." value="${esc(aqv)}" oninput="aqv=this.value;fa()" style="margin-top:10px" aria-label="Buscar producto"><p class="nt" id="ac" style="margin:6px 0 0">${P.length} productos</p><div id="al" style="margin-top:6px">${P.map((p,i)=>{const k=nrm(p[0]+' '+(p[5]||''));return `<div class="arow" data-n="${esc(k)}" style="${t&&!k.includes(t)?'display:none':''}"><div class="th">${p[8]?`<img src="${imgUrl(p[8])}" alt="">`:p[2]}</div><span style="flex:1;opacity:${p[9]===0?.4:1}">${p[0]}<br><small style="color:var(--mu)">${f(p[3])} · ${p[4]?'IVA incl.':'Exento'}${p[9]===0?' · oculto':''}</small></span><button class="mini" onclick="ed=${i};eimg=P[${i}][8]||null;adm()">Editar</button><button class="mini" onclick="P[${i}][9]=P[${i}][9]===0?1:0;save();render();adm()">${p[9]===0?'Mostrar':'Ocultar'}</button></div>`}).join('')}</div>`}
@@ -426,35 +427,48 @@ const DB={open:()=>new Promise((r,j)=>{const q=indexedDB.open('mr',1);q.onupgrad
 const ZONES={Guatire:2.5,Guarenas:3.5};
 function isNight(){if(nightSim!==null)return nightSim;const h=(+new Intl.DateTimeFormat('en-US',{hour:'numeric',hour12:false,timeZone:'America/Caracas'}).format(new Date()))%24;return h>=NIGHT.from||h<NIGHT.to}
 const delivery=()=>Math.round(ZONES[zone]*(isNight()?1+NIGHT.s:1)*100)/100;
-function zoneHtml(){if(mode!='domicilio')return'';const n=isNight();return `<div class="rad">${Object.keys(ZONES).map(z=>`<button class="${zone==z?'on':''}" onclick="zone='${z}';openCart()">📍 ${z}<br><small style="color:var(--mu)">${f(Math.round(ZONES[z]*(n?1+NIGHT.s:1)*100)/100)}${n?' (con recargo)':''}</small></button>`).join('')}</div><p class="sub" style="margin:0 0 6px">Delivery hasta las 9:00 p. m. Después de esa hora aplica 60% de recargo.${n?' <b style="color:var(--or)">Ahora aplica el recargo nocturno.</b>':''}</p>`}
+function zoneHtml(){if(mode!='domicilio')return'';const n=isNight();return `<div class="rad">${Object.keys(ZONES).map(z=>`<button class="${zone==z?'on':''}" onclick="zone='${z}';openCart()">📍 ${z}<br><small style="color:var(--mu)">${f(Math.round(ZONES[z]*(n?1+NIGHT.s:1)*100)/100)}</small></button>`).join('')}</div>`}
 async function cup(el){const fl=el.files[0];if(!fl)return;$('cc2').innerHTML='<span>Comprimiendo…</span>';try{const r=await comp(fl,1100,.75);cimg=r.u;$('cc2').innerHTML=`<img src="${r.u}" alt=""><span><b>Comprobante listo</b><br>${kb(r.before)} → ${kb(r.after)}</span>`}catch(e){cimg=null;$('cc2').innerHTML='<span>No pude leer esa imagen. Prueba con JPG o PNG.</span>'}}
 function info(m){
  if(m=='Nosotros')return show(`${X}<h2>Nosotros</h2><p class="tx" style="margin-top:8px">M&amp;R es un mini-market on line creado por un grupo de emprendedores de la zona de Guatire y Guarenas. Nacimos para que hacer las compras del día a día sea más fácil, rápido y seguro, sin salir de casa.</p>
  <h3>Qué te llevamos</h3><p class="tx">Víveres, enlatados, frutas y vegetales, lácteos, carnes, panadería, café, bebidas, congelados, limpieza y productos de farmacia de venta libre. Te lo entregamos en tu puerta o lo retiras en tienda.</p>
- <h3>Cómo funciona</h3><p class="tx">1. Armas tu pedido, sin registrarte.<br>2. Pagas por transferencia, pago móvil o USDT de Binance y subes tu comprobante.<br>3. Verificamos tu pago y aprobamos tu pedido.<br>4. Lo recibes en casa.</p>
- <h3>Delivery</h3><p class="tx">Guatire: ${f(2.5)} · Guarenas: ${f(3.5)}, hasta las 9:00 p. m. Después de esa hora aplica un recargo de 60%.</p>
+ <h3>Cómo funciona</h3><p class="tx">1. Armas tu pedido, sin registrarte.<br>2. Pagas por transferencia, pago móvil, USDT de Binance o efectivo en divisas, y subes tu comprobante.<br>3. Verificamos tu pago y aprobamos tu pedido.<br>4. Lo recibes en casa.</p>
+ <h3>Delivery</h3><p class="tx">Llevamos tu pedido a Guatire y Guarenas. Desde las ${hh(NIGHT.from)} aplica la tarifa nocturna; el costo exacto lo ves en tu carrito antes de pagar.</p>
  <h3>Nuestro compromiso</h3><p class="tx">Precios claros: lo que ves es lo que pagas. El IVA ya está incluido y te lo mostramos desglosado en tu factura. Somos un equipo local y cada pedido lo atendemos personalmente.</p>
  <a class="btn" style="display:block;text-align:center;text-decoration:none;color:#fff" href="https://wa.me/584145550123" target="_blank" rel="noopener">💬 Escríbenos por WhatsApp</a>`);
- if(m=='Formas de pago')return show(`${X}<h2>Formas de pago</h2><p class="tx" style="margin-top:8px">Aceptamos tres métodos:</p><p class="tx">${avM().map(m=>mIco(m)+' <b>'+m+'</b>').join('<br>')}</p><p class="tx">Al terminar tu pedido te mostramos los datos de pago. Luego registras tu pago con la referencia y la foto de tu comprobante. Aprobamos tu pedido cuando verificamos el pago.</p>`);
+ if(m=='Formas de pago')return show(`${X}<h2>Formas de pago</h2><p class="tx" style="margin-top:8px">Aceptamos estos métodos:</p><p class="tx">${avM().map(m=>mIco(m)+' <b>'+m+'</b>').join('<br>')}</p><p class="tx">💵 Si pagas en efectivo en divisas tienes ${Math.round(CASHD*100)}% de descuento.</p><p class="tx">Al terminar tu pedido te mostramos los datos de pago. Luego registras tu pago con la referencia y la foto de tu comprobante. Aprobamos tu pedido cuando verificamos el pago.</p>`);
  toast(m+': próximamente en el demo')}
 const METHODS=['Pago Móvil','Transferencia','USDT Binance'];
 let ACC=[{id:1,m:'Pago Móvil',t:'Banco: Banco de Venezuela (0102)\nTeléfono: 0414-5550123\nRIF: J-12345678-9',on:1},{id:2,m:'Transferencia',t:'Banco: Banesco\nCuenta: 0134-0000-00-0000000000\nTitular: M&R Mini-Market C.A.\nRIF: J-12345678-9',on:1},{id:3,m:'USDT Binance',t:'Red: TRC20 (TRON)\nDirección: TDEMO-reemplazar-por-tu-direccion\nBinance Pay ID: 000000000\nAviso: Envía solo USDT por la red TRC20',on:1}];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const accRows=a=>a.t.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.indexOf(':');return k>0&&k<30?[l.slice(0,k).trim(),l.slice(k+1).trim()]:['',l]});
-const mIco=m=>m=='Pago Móvil'?'📱':m=='USDT Binance'?'🪙':'🏦';
-const avM=()=>METHODS.filter(m=>ACC.some(a=>a.m==m&&a.on!==0));
+const mIco=m=>m==CASH?'💵':m=='Pago Móvil'?'📱':m=='USDT Binance'?'🪙':'🏦';
+const avM=()=>[...METHODS.filter(m=>ACC.some(a=>a.m==m&&a.on!==0)),CASH];
 function cpy(id,j){const r=accRows(ACC.find(x=>x.id==id))[j];try{navigator.clipboard.writeText(r[1]).catch(()=>{})}catch(e){}toast('Copiado')}
 function cpyAll(id){try{navigator.clipboard.writeText(ACC.find(x=>x.id==id).t).catch(()=>{})}catch(e){}toast('Datos copiados')}
 function payStep(){const t=totals(),av=avM();
  if(!av.length)return show(`${X}<h2>Pago de tu pedido</h2><p class="sub">Ahora mismo no hay métodos de pago disponibles. Escríbenos por WhatsApp para coordinar tu pago.</p>`);
- if(!av.includes(pm))pm=av[0];const usd=pm=='USDT Binance',list=ACC.filter(a=>a.m==pm&&a.on!==0);
+ if(!av.includes(pm))pm=av[0];if(pm==CASH)return cashStep();const usd=pm=='USDT Binance',list=ACC.filter(a=>a.m==pm&&a.on!==0);
  show(`${X}<h2>Pago de tu pedido</h2><p class="sub">Elige cómo pagar y toca para ver los datos de M&amp;R.</p>
- <div class="pm" style="grid-template-columns:repeat(${av.length},1fr)">${av.map(k=>`<button class="${pm==k?'on':''}" onclick="pm='${k}';payStep()">${mIco(k)}<br>${k}</button>`).join('')}</div>
+ ${pmBar(av)}
  <div class="info"><div><b>Monto a pagar</b><b style="color:var(--cy)">${usd?t.tot.toFixed(2).replace('.',',')+' USDT':bs(t.tot)}</b></div></div>
  ${list.map(a=>`<div class="info" style="margin-top:8px">${accRows(a).map((r,j)=>r[0]?`<div><span>${esc(r[0])}: ${esc(r[1])}</span><button onclick="cpy(${a.id},${j})">Copiar</button></div>`:`<div><span>${esc(r[1])}</span></div>`).join('')}<div><span></span><button onclick="cpyAll(${a.id})">Copiar todo</button></div></div>`).join('')}
  <label for="b">${usd?'Desde dónde enviaste (ej: Binance)':'Banco desde el que pagaste'}</label><input class="in" id="b" placeholder="Ej: Mercantil">
  <label for="r">${usd?'TXID de la transacción':'Número de referencia'}</label><input class="in" id="r" inputmode="numeric" placeholder="Últimos 6 dígitos">
  <label for="cf">Comprobante de pago (foto o captura)</label><input class="in" id="cf" type="file" accept="image/*" onchange="cup(this)"><div class="cmp" id="cc2">${cimg?`<img src="${cimg}" alt=""><span><b>Comprobante listo</b></span>`:'<span>Sube la foto de tu comprobante. Se comprime automáticamente.</span>'}</div><button class="btn" onclick="sendPay()">Enviar pago y comprobante</button>`)}
+function pmBar(av){return `<div class="pm" style="grid-template-columns:repeat(${Math.min(av.length,4)},1fr)">${av.map(k=>`<button class="${pm==k?'on':''}" onclick="pm='${k}';payStep()">${mIco(k)}<br>${k}</button>`).join('')}</div>`}
+let cimg2=null;
+async function cup2(el){const fl=el.files[0];if(!fl)return;$('cc3').innerHTML='<span>Comprimiendo…</span>';try{const r=await comp(fl,1100,.75);cimg2=r.u;$('cc3').innerHTML=`<img src="${r.u}" alt=""><span><b>Reverso listo</b><br>${kb(r.before)} → ${kb(r.after)}</span>`}catch(e){cimg2=null;$('cc3').innerHTML='<span>No pude leer esa imagen. Prueba con JPG o PNG.</span>'}}
+function cashStep(){const t=totals(),av=avM();
+ show(`${X}<h2>Pago de tu pedido</h2><p class="sub">Pagas en efectivo (dólares) al recibir o retirar tu pedido.</p>
+ ${pmBar(av)}
+ <div class="info"><div><b>Monto a pagar</b><b style="color:var(--cy)">${f(t.tot)}</b></div><div><small style="color:var(--ok)">Incluye ${Math.round(CASHD*100)}% de descuento por pagar en divisas (−${f(t.disc)})</small></div></div>
+ <div class="info" style="margin-top:8px;border-color:#2a5a90"><span style="font-size:13px;line-height:1.5">💵 Lo ideal es pagar el <b>monto exacto</b>.<br>Si necesitas vuelto, te lo damos en divisas siempre que haya disponibilidad. Si no hay, te lo enviamos en bolívares por pago móvil o transferencia.<br>Te confirmamos la disponibilidad del vuelto <b>antes de aprobar</b> tu pedido.</span></div>
+ <label for="cpg">¿Con cuánto vas a pagar? (en $)</label><input class="in" id="cpg" type="number" inputmode="decimal" min="0" step="1" placeholder="Ej: ${Math.ceil(t.tot)}">
+ <label for="cvb">Si hace falta vuelto en Bs, ¿a qué pago móvil te lo enviamos? (opcional)</label><input class="in" id="cvb" placeholder="Banco, teléfono y cédula">
+ <label for="cf">Foto del billete — parte de adelante</label><input class="in" id="cf" type="file" accept="image/*" onchange="cup(this)"><div class="cmp" id="cc2">${cimg?`<img src="${cimg}" alt=""><span><b>Frente listo</b></span>`:'<span>Toma la foto con todos los billetes que vas a usar.</span>'}</div>
+ <label for="cf2">Foto del billete — parte de atrás</label><input class="in" id="cf2" type="file" accept="image/*" onchange="cup2(this)"><div class="cmp" id="cc3">${cimg2?`<img src="${cimg2}" alt=""><span><b>Reverso listo</b></span>`:'<span>Ahora voltea los billetes y toma otra foto.</span>'}</div>
+ <button class="btn" onclick="sendPay()">Registrar mi pedido</button>`)}
 function gm(el){const t=el.value.toLowerCase();$('cm').value=/usdt|binance|trc20|bep20|billetera|wallet/.test(t)?'USDT Binance':/cuenta|iban|titular/.test(t)?'Transferencia':/tel[eé]fono|pago m[oó]vil/.test(t)?'Pago Móvil':$('cm').value}
 function admC(){return `<p class="sub" style="margin-top:12px">Pega todos los datos de la cuenta de una sola vez, una línea por dato con el formato "Nombre: valor". Los clientes ven solo las cuentas activas.</p>
 <label for="ct">Datos de la cuenta (pega todo aquí)</label><textarea class="in" id="ct" rows="5" oninput="gm(this)" placeholder="Banco: Banesco&#10;Cuenta: 0134-0000-00-0000000000&#10;Titular: Nombre&#10;RIF: J-00000000-0"></textarea>
@@ -487,7 +501,7 @@ async function loadRemote(){
  D=d.data.map(x=>[x.id,x.name,x.emoji||'🛒',s.data.filter(y=>y.department_id==x.id).map(y=>[y.id,y.name]),x.active?1:0]);
  P=p.data.map(x=>[x.name,x.department_id,x.emoji||'🛒',+x.price,x.has_iva?1:0,x.brand||'',x.tag||'',x.subcategory_id||'',x.image_path||'',x.active?1:0,x.id]);
  ACC=a.data.map(x=>({id:x.id,m:x.method,t:x.details,on:x.active?1:0}));
- c.data.forEach(r=>{const v=+r.value;if(r.key=='tasa_bs')RATE=v;if(r.key=='iva')IVA=v;if(r.key=='delivery_guatire')ZONES.Guatire=v;if(r.key=='delivery_guarenas')ZONES.Guarenas=v;if(r.key=='night_surcharge')NIGHT.s=v;if(r.key=='night_from')NIGHT.from=v;if(r.key=='night_to')NIGHT.to=v})}
+ c.data.forEach(r=>{const v=+r.value;if(r.key=='tasa_bs')RATE=v;if(r.key=='cash_discount')CASHD=v;if(r.key=='iva')IVA=v;if(r.key=='delivery_guatire')ZONES.Guatire=v;if(r.key=='delivery_guarenas')ZONES.Guarenas=v;if(r.key=='night_surcharge')NIGHT.s=v;if(r.key=='night_from')NIGHT.from=v;if(r.key=='night_to')NIGHT.to=v})}
 async function sync(){
  const ck=r=>{if(r.error)throw r.error;return r};
  P.forEach(p=>{if(p[7]&&!(D.find(d=>d[0]==p[1])||[0,0,0,[]])[3].some(s=>s[0]==p[7]))p[7]=''});
@@ -513,14 +527,20 @@ async function lg(){
  await loadRemote();render();cgrid();isA=true;adm()}
 function outA(){isA=false;if(sb)sb.auth.signOut();close_()}
 let sending=false,pt=null;
-async function sendPay(){if(sending)return;const b=$('b').value.trim(),r=$('r').value.trim();
- if(!b||r.length<4)return toast('Indica el banco y la referencia');if(!cimg)return toast('Adjunta la foto de tu comprobante');
+async function sendPay(){if(sending)return;const cash=pm==CASH;let b,r,pay;
+ if(cash){const tt=totals().tot,c=parseFloat(($('cpg').value||'').replace(',','.'));b='Efectivo';r='';
+  if(!(c>0))return toast('Indica con cuánto vas a pagar');if(c+0.001<tt)return toast('El monto no cubre el total de '+f(tt));
+  if(!cimg)return toast('Falta la foto de adelante del billete');if(!cimg2)return toast('Falta la foto de atrás del billete');
+  pay={method:CASH,bank:b,ref:'',cash:c,change:$('cvb').value.trim()}}
+ else{b=$('b').value.trim();r=$('r').value.trim();
+  if(!b||r.length<4)return toast('Indica el banco y la referencia');if(!cimg)return toast('Adjunta la foto de tu comprobante');
+  pay={method:pm,bank:b,ref:r}}
  const t=totals();order={id:0,t,b,r,pm,mode,zone,night:isNight(),cmp:cimg,st:'rev',items:Object.keys(cart).map(i=>cart[i]+' × '+P[i][0].split('•')[0].trim())};
- if(!sb){order.id=1001+Math.floor(Math.random()*90);cimg=null;$('tgb').style.display='block';return status()}
+ if(!sb){order.id=1001+Math.floor(Math.random()*90);cimg=null;cimg2=null;$('tgb').style.display='block';return status()}
  sending=true;
- try{const res=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.keys(cart).map(i=>({id:P[i][10],qty:cart[i]})),mode,zone,customer:user,pay:{method:pm,bank:b,ref:r},receipt:cimg})});
+ try{const res=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.keys(cart).map(i=>({id:P[i][10],qty:cart[i]})),mode,zone,customer:user,pay,receipt:cimg,receipt2:cash?cimg2:undefined})});
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'No pudimos enviar tu pedido. Intenta de nuevo.');
-  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;for(const k in cart)delete cart[k];render();status();poll()}
+  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;cimg2=null;for(const k in cart)delete cart[k];render();status();poll()}
  catch(e){toast(e.message)}finally{sending=false}}
 function poll(){clearInterval(pt);pt=setInterval(async()=>{if(!order||order.st!='rev'){clearInterval(pt);return}
  try{const r=await fetch('/api/status?id='+order.id+'&token='+order.token),j=await r.json();if(j.status=='aprobado'||j.status=='rechazado'){order.st=j.status=='aprobado'?'ok':'no';clearInterval(pt);status()}}catch(e){}},8000)}
@@ -538,8 +558,8 @@ function openCart(){const ks=Object.keys(cart);
  show(`${X}<h2>Mi carrito</h2><p class="sub">Factura virtual</p>
  ${ks.map(i=>{const p=P[i];return `<div class="line"><span style="display:flex;align-items:center">${p[8]?`<img class="ci" src="${imgUrl(p[8])}" alt="" onerror="this.outerHTML='<span class=e>${p[2]}</span>'">`:`<span class="e">${p[2]}</span>`}<span>${cart[i]} × ${p[0].split('•')[0]}${p[4]?' <small style="color:var(--or)">+IVA</small>':''}</span></span><span style="white-space:nowrap">${f(p[3]*cart[i])} <button class="x" style="float:none;width:26px;height:26px;margin-left:6px" onclick="delete cart[${i}];render();openCart()" aria-label="Quitar">✕</button></span></div>`}).join('')}
  <div class="rad"><button class="${mode=='retiro'?'on':''}" onclick="mode='retiro';openCart()">🏪 Retiro en tienda<br><small style="color:var(--mu)">Sin costo</small></button><button class="${mode=='domicilio'?'on':''}" onclick="mode='domicilio';openCart()">🛵 A domicilio<br><small style="color:var(--mu)">Guatire y Guarenas</small></button></div>${zoneHtml()}
- <div class="inv"><div class="line"><span>Subtotal (sin IVA)</span><span>${f(t.sub-t.iva)}</span></div><div class="line"><span>IVA 16% (incluido en los precios)</span><span>${f(t.iva)}</span></div>${t.d?`<div class="line"><span>Delivery ${zone}${isNight()?' (recargo 60%)':''}</span><span>${f(t.d)}</span></div>`:''}
- <div class="line tot"><span>Total</span><span>${f(t.tot)}</span></div><div class="line"><span>Tasa ${RATE.toFixed(2).replace('.',',')}</span><span>${bs(t.tot)}</span></div></div>
+ <div class="inv"><div class="line"><span>Subtotal (sin IVA)</span><span>${f(t.sub-t.iva)}</span></div><div class="line"><span>IVA 16% (incluido en los precios)</span><span>${f(t.iva)}</span></div>${t.d?`<div class="line"><span>Delivery ${zone}</span><span>${f(t.d)}</span></div>`:''}
+ ${t.disc?`<div class="line" style="color:var(--ok)"><span>Descuento pago en divisas (${Math.round(CASHD*100)}%)</span><span>−${f(t.disc)}</span></div>`:''}<div class="line tot"><span>Total</span><span>${f(t.tot)}</span></div><div class="line"><span>Tasa ${RATE.toFixed(2).replace('.',',')}</span><span>${bs(t.tot)}</span></div></div>
  <button class="btn" onclick="checkout()">Continuar con mi pedido</button><button class="vac" onclick="vaciar()">🗑️ Vaciar carrito</button>`)}
 function vaciar(){if(!confirm('¿Eliminar todos los productos del carrito?'))return;for(const k in cart)delete cart[k];render();close_();toast('Carrito vacío')}
 
@@ -548,7 +568,7 @@ function status(){const o=order,ok=o.st=='ok',no=o.st=='no';
  show(`${X}<div class="status"><div class="big">${ok?'✅':no?'❌':'⏳'}</div><h2>${ok?'¡Pago aprobado!':no?'Pago rechazado':'Pago en revisión'}</h2>
  <p class="sub">Pedido #${o.id} · ${f(o.t.tot)} · ${o.pm}</p>
  <div class="stp"><i class="on"></i><i class="${ok||no?'on':''}"></i><i class="${ok?'on':''}"></i></div>
- <p>${ok?(o.mode=='domicilio'?'Tu pedido va en camino. Llegará en unos 30 minutos.':'Tu pedido está listo para retirar en tienda.'):no?'No pudimos confirmar tu pago. Revisa la referencia y vuelve a registrarlo.':'Enviamos tu pago a M&R por Telegram. Te avisamos aquí apenas lo confirmen. Guarda tu número de pedido.'}</p>
+ <p>${ok?(o.mode=='domicilio'?'Tu pedido va en camino. Llegará en unos 30 minutos.':'Tu pedido está listo para retirar en tienda.'):no?'No pudimos confirmar tu pago. Revisa la referencia y vuelve a registrarlo.':(o.pm==CASH?'Recibimos tu pedido. Antes de aprobarlo te confirmamos si hay vuelto en divisas. Guarda tu número de pedido.':'Enviamos tu pago a M&R por Telegram. Te avisamos aquí apenas lo confirmen. Guarda tu número de pedido.')}</p>
  ${!sb&&!ok&&!no?'<button class="btn s" onclick="openTg()">✈️ Ver lo que recibe el dueño en Telegram</button>':''}${no?'<button class="btn" onclick="payStep()">Registrar de nuevo</button>':''}${ok?'<button class="btn" onclick="for(const k in cart)delete cart[k];order=null;$(\'tgb\').style.display=\'none\';render();close_()">Seguir comprando</button>':''}</div>`)}
 
 function openTg(){if(!order)return;const o=order,u=user;
