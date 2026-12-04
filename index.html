@@ -465,6 +465,7 @@ function cashStep(){const t=totals(),av=avM();
  <div class="info"><div><b>Monto a pagar</b><b style="color:var(--cy)">${f(t.tot)}</b></div><div><small style="color:var(--ok)">Incluye ${Math.round(CASHD*100)}% de descuento por pagar en divisas (−${f(t.disc)})</small></div></div>
  <div class="info" style="margin-top:8px;border-color:#2a5a90"><span style="font-size:13px;line-height:1.5">💵 Lo ideal es pagar el <b>monto exacto</b>.<br>Si necesitas vuelto, te lo damos en divisas siempre que haya disponibilidad. Si no hay, te lo enviamos en bolívares por pago móvil o transferencia.<br>Te confirmamos la disponibilidad del vuelto <b>antes de aprobar</b> tu pedido.</span></div>
  <label for="cpg">¿Con cuánto vas a pagar? (en $)</label><input class="in" id="cpg" type="number" inputmode="decimal" min="0" step="1" placeholder="Ej: ${Math.ceil(t.tot)}">
+ <label for="csr">Serial del billete (si son varios, sepáralos con coma)</label><input class="in" id="csr" autocapitalize="characters" autocomplete="off" placeholder="Ej: MB12345678A">
  <label for="cvb">Si hace falta vuelto en Bs, ¿a qué pago móvil te lo enviamos? (opcional)</label><input class="in" id="cvb" placeholder="Banco, teléfono y cédula">
  <label for="cf">Foto del billete — parte de adelante</label><input class="in" id="cf" type="file" accept="image/*" onchange="cup(this)"><div class="cmp" id="cc2">${cimg?`<img src="${cimg}" alt=""><span><b>Frente listo</b></span>`:'<span>Toma la foto con todos los billetes que vas a usar.</span>'}</div>
  <label for="cf2">Foto del billete — parte de atrás</label><input class="in" id="cf2" type="file" accept="image/*" onchange="cup2(this)"><div class="cmp" id="cc3">${cimg2?`<img src="${cimg2}" alt=""><span><b>Reverso listo</b></span>`:'<span>Ahora voltea los billetes y toma otra foto.</span>'}</div>
@@ -530,8 +531,9 @@ let sending=false,pt=null;
 async function sendPay(){if(sending)return;const cash=pm==CASH;let b,r,pay;
  if(cash){const tt=totals().tot,c=parseFloat(($('cpg').value||'').replace(',','.'));b='Efectivo';r='';
   if(!(c>0))return toast('Indica con cuánto vas a pagar');if(c+0.001<tt)return toast('El monto no cubre el total de '+f(tt));
+  const sr=$('csr').value.trim().toUpperCase();if(sr.replace(/[^A-Z0-9]/g,'').length<6)return toast('Escribe el serial del billete');
   if(!cimg)return toast('Falta la foto de adelante del billete');if(!cimg2)return toast('Falta la foto de atrás del billete');
-  pay={method:CASH,bank:b,ref:'',cash:c,change:$('cvb').value.trim()}}
+  pay={method:CASH,bank:b,ref:'',cash:c,serial:sr,change:$('cvb').value.trim()}}
  else{b=$('b').value.trim();r=$('r').value.trim();
   if(!b||r.length<4)return toast('Indica el banco y la referencia');if(!cimg)return toast('Adjunta la foto de tu comprobante');
   pay={method:pm,bank:b,ref:r}}
@@ -540,7 +542,7 @@ async function sendPay(){if(sending)return;const cash=pm==CASH;let b,r,pay;
  sending=true;
  try{const res=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.keys(cart).map(i=>({id:P[i][10],qty:cart[i]})),mode,zone,customer:user,pay,receipt:cimg,receipt2:cash?cimg2:undefined})});
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'No pudimos enviar tu pedido. Intenta de nuevo.');
-  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;cimg2=null;for(const k in cart)delete cart[k];render();status();poll()}
+  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;cimg2=null;order.cart={...cart};for(const k in cart)delete cart[k];render();status();poll()}
  catch(e){toast(e.message)}finally{sending=false}}
 function poll(){clearInterval(pt);pt=setInterval(async()=>{if(!order||order.st!='rev'){clearInterval(pt);return}
  try{const r=await fetch('/api/status?id='+order.id+'&token='+order.token),j=await r.json();if(j.status=='aprobado'||j.status=='rechazado'){order.st=j.status=='aprobado'?'ok':'no';clearInterval(pt);status()}}catch(e){}},8000)}
@@ -564,12 +566,13 @@ function openCart(){const ks=Object.keys(cart);
 function vaciar(){if(!confirm('¿Eliminar todos los productos del carrito?'))return;for(const k in cart)delete cart[k];render();close_();toast('Carrito vacío')}
 
 const PM={'Pago Móvil':[['Banco','Banco de Venezuela (0102)'],['Teléfono','0414-5550123'],['RIF','J-12345678-9']],'Transferencia':[['Banco','Banesco'],['Cuenta','0134-0000-00-0000000000'],['Titular','M&R Mini-Market C.A.'],['RIF','J-12345678-9']],'USDT Binance':[['Red','TRC20 (TRON)'],['Dirección','TDEMO-reemplazar-por-tu-direccion'],['Binance Pay ID','000000000'],['Aviso','Envía solo USDT por la red TRC20']]};
-function status(){const o=order,ok=o.st=='ok',no=o.st=='no';
- show(`${X}<div class="status"><div class="big">${ok?'✅':no?'❌':'⏳'}</div><h2>${ok?'¡Pago aprobado!':no?'Pago rechazado':'Pago en revisión'}</h2>
+function again(){if(order&&order.cart){for(const k in cart)delete cart[k];Object.assign(cart,order.cart);render()}cimg=null;cimg2=null;pm=order?order.pm:pm;payStep()}
+function status(){const o=order,ok=o.st=='ok',no=o.st=='no',ef=o.pm==CASH;
+ show(`${X}<div class="status"><div class="big">${ok?'✅':no?'❌':'⏳'}</div><h2>${ok?'¡Pago aprobado!':no?(ef?'Billete no aceptado':'Pago rechazado'):'Pago en revisión'}</h2>
  <p class="sub">Pedido #${o.id} · ${f(o.t.tot)} · ${o.pm}</p>
  <div class="stp"><i class="on"></i><i class="${ok||no?'on':''}"></i><i class="${ok?'on':''}"></i></div>
- <p>${ok?(o.mode=='domicilio'?'Tu pedido va en camino. Llegará en unos 30 minutos.':'Tu pedido está listo para retirar en tienda.'):no?'No pudimos confirmar tu pago. Revisa la referencia y vuelve a registrarlo.':(o.pm==CASH?'Recibimos tu pedido. Antes de aprobarlo te confirmamos si hay vuelto en divisas. Guarda tu número de pedido.':'Enviamos tu pago a M&R por Telegram. Te avisamos aquí apenas lo confirmen. Guarda tu número de pedido.')}</p>
- ${!sb&&!ok&&!no?'<button class="btn s" onclick="openTg()">✈️ Ver lo que recibe el dueño en Telegram</button>':''}${no?'<button class="btn" onclick="payStep()">Registrar de nuevo</button>':''}${ok?'<button class="btn" onclick="for(const k in cart)delete cart[k];order=null;$(\'tgb\').style.display=\'none\';render();close_()">Seguir comprando</button>':''}</div>`)}
+ <p>${ok?(o.mode=='domicilio'?'Tu pedido va en camino. Llegará en unos 30 minutos.':'Tu pedido está listo para retirar en tienda.'):no?(ef?'Billete muy deteriorado. Registra otro billete para continuar con tu pedido.':'No pudimos confirmar tu pago. Revisa la referencia y vuelve a registrarlo.'):(o.pm==CASH?'Recibimos tu pedido. Antes de aprobarlo te confirmamos si hay vuelto en divisas. Guarda tu número de pedido.':'Enviamos tu pago a M&R por Telegram. Te avisamos aquí apenas lo confirmen. Guarda tu número de pedido.')}</p>
+ ${!sb&&!ok&&!no?'<button class="btn s" onclick="openTg()">✈️ Ver lo que recibe el dueño en Telegram</button>':''}${no?`<button class="btn" onclick="again()">${ef?'Registrar otro billete':'Registrar de nuevo'}</button>`:''}${ok?'<button class="btn" onclick="for(const k in cart)delete cart[k];order=null;$(\'tgb\').style.display=\'none\';render();close_()">Seguir comprando</button>':''}</div>`)}
 
 function openTg(){if(!order)return;const o=order,u=user;
  show(`${X}<h2>Vista del dueño</h2><p class="sub">Así llega el aviso al Telegram de M&amp;R.</p>
