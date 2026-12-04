@@ -1,5 +1,9 @@
 {
   "rewrites": [
     { "source": "/sb/:path*", "destination": "https://eaofabpklrisrahqlysm.supabase.co/:path*" }
+  ],
+  "crons": [
+    { "path": "/api/bcv", "schedule": "5 4 * * *" },
+    { "path": "/api/bcv", "schedule": "0 21 * * *" }
   ]
 }
