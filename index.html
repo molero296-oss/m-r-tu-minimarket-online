@@ -268,6 +268,7 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 .zv p{margin:0;font-weight:700;text-align:center}
 .zv small{color:var(--mu)}
 .zx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;float:none}
+.ci{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px;margin-right:10px;flex:none}
 .vac{background:none;border:1px solid #ff4d6d;color:#ff8fa3;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:600;margin-top:12px;width:100%}
 </style></head><body>
 <div class="wrap">
@@ -535,7 +536,7 @@ function openCart(){const ks=Object.keys(cart);
  if(!ks.length)return show(`${X}<h2>Tu carrito está vacío</h2><p class="sub">Agrega productos para armar tu pedido.</p><button class="btn" onclick="close_()">Ver productos</button>`);
  const t=totals();
  show(`${X}<h2>Mi carrito</h2><p class="sub">Factura virtual</p>
- ${ks.map(i=>{const p=P[i];return `<div class="line"><span><span class="e">${p[2]}</span>${cart[i]} × ${p[0].split('•')[0]}${p[4]?' <small style="color:var(--or)">+IVA</small>':''}</span><span>${f(p[3]*cart[i])} <button class="x" style="float:none;width:26px;height:26px;margin-left:6px" onclick="delete cart[${i}];render();openCart()" aria-label="Quitar">✕</button></span></div>`}).join('')}
+ ${ks.map(i=>{const p=P[i];return `<div class="line"><span style="display:flex;align-items:center">${p[8]?`<img class="ci" src="${imgUrl(p[8])}" alt="" onerror="this.outerHTML='<span class=e>${p[2]}</span>'">`:`<span class="e">${p[2]}</span>`}<span>${cart[i]} × ${p[0].split('•')[0]}${p[4]?' <small style="color:var(--or)">+IVA</small>':''}</span></span><span style="white-space:nowrap">${f(p[3]*cart[i])} <button class="x" style="float:none;width:26px;height:26px;margin-left:6px" onclick="delete cart[${i}];render();openCart()" aria-label="Quitar">✕</button></span></div>`}).join('')}
  <div class="rad"><button class="${mode=='retiro'?'on':''}" onclick="mode='retiro';openCart()">🏪 Retiro en tienda<br><small style="color:var(--mu)">Sin costo</small></button><button class="${mode=='domicilio'?'on':''}" onclick="mode='domicilio';openCart()">🛵 A domicilio<br><small style="color:var(--mu)">Guatire y Guarenas</small></button></div>${zoneHtml()}
  <div class="inv"><div class="line"><span>Subtotal (sin IVA)</span><span>${f(t.sub-t.iva)}</span></div><div class="line"><span>IVA 16% (incluido en los precios)</span><span>${f(t.iva)}</span></div>${t.d?`<div class="line"><span>Delivery ${zone}${isNight()?' (recargo 60%)':''}</span><span>${f(t.d)}</span></div>`:''}
  <div class="line tot"><span>Total</span><span>${f(t.tot)}</span></div><div class="line"><span>Tasa ${RATE.toFixed(2).replace('.',',')}</span><span>${bs(t.tot)}</span></div></div>
