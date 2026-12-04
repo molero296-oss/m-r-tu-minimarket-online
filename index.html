@@ -239,6 +239,18 @@ select.in{appearance:auto}
 .cmp{flex-wrap:wrap}
 .cc svg{width:30px;height:30px;stroke:var(--cy);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 textarea.in{resize:vertical;font-family:inherit}
+/* campos legibles sobre fondo oscuro */
+:root{color-scheme:dark}
+.in,select.in,textarea.in{color:var(--tx);background-color:#0c1c3e}
+.in::placeholder{color:#7f9cc4;opacity:1}
+select.in option{background:#0c1c3e;color:var(--tx)}
+.in:-webkit-autofill,.in:-webkit-autofill:focus{-webkit-text-fill-color:var(--tx);-webkit-box-shadow:0 0 0 1000px #0c1c3e inset;caret-color:var(--tx)}
+/* fotos: nunca tapan el precio */
+.pic{width:100%;overflow:hidden;flex:none}
+.pic img{display:block;margin:0 auto;max-height:92px;font-size:10px;color:transparent}
+.arow .th{overflow:hidden}
+.arow img{font-size:8px;color:transparent}
+.vac{background:none;border:1px solid #ff4d6d;color:#ff8fa3;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:600;margin-top:12px;width:100%}
 </style></head><body>
 <div class="wrap">
 <div class="top"><div class="row"><button class="bg" onclick="openDr()" aria-label="Menú">☰</button><div class="logo"><svg width="40" height="34" viewBox="0 0 46 40" fill="none" stroke="#00f5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h30M6 15h24M10 22h20M36 4l-4 24H14L10 4H2"/><circle cx="16" cy="34" r="3"/><circle cx="30" cy="34" r="3"/></svg><b>M&amp;R</b><small>TU MINI-MARKET<br>ON LINE</small></div><button class="bg cartb" onclick="openCart()" aria-label="Carrito">🛒<i id="cb">0</i></button><button class="bg" id="avatar" aria-label="Administrador">⚙️</button></div>
@@ -334,7 +346,7 @@ function render(){const sv=[...document.querySelectorAll('.hs')].map(e=>e.scroll
   h+=L.length?`<div class="grid">${L.map(x=>card(x.p,x.i)).join('')}</div>`:'<p style="color:var(--mu)">Aún no hay productos aquí. ¡Pronto agregaremos más!</p>'}
  $('list').innerHTML=h;document.querySelectorAll('.hs').forEach((e,k)=>e.scrollLeft=sv[k]||0);count()}
 function card(p,i){const q=qs[i]||1,n=cart[i];
- return `<div class="card">${p[6]?`<span class="tag ${p[6]=='Integral'?'i':''}">${p[6]=='Más Vendido'?'🔥 ':''}${p[6]}</span>`:''}<div class="pic">${p[8]?`<img src="${imgUrl(p[8])}" alt="${p[0]}" loading="lazy">`:p[2]}</div><h4>${p[0]}</h4><div class="pr"><b>${f(p[3])}</b><small>${bs(p[3])}</small>${p[4]?'<small class="iv">IVA incluido</small>':''}</div>
+ return `<div class="card">${p[6]?`<span class="tag ${p[6]=='Integral'?'i':''}">${p[6]=='Más Vendido'?'🔥 ':''}${p[6]}</span>`:''}<div class="pic">${p[8]?`<img src="${imgUrl(p[8])}" alt="" loading="lazy" onerror="this.outerHTML='${p[2]}'">`:p[2]}</div><h4>${p[0]}</h4><div class="pr"><b>${f(p[3])}</b><small>${bs(p[3])}</small>${p[4]?'<small class="iv">IVA incluido</small>':''}</div>
  <div class="qty"><button aria-label="Menos" onclick="qd(${i},-1)">−</button><span>${q}</span><button aria-label="Más" onclick="qd(${i},1)">+</button></div>
  <button class="add" onclick="add(${i})">${n?'✓ En el carrito ('+n+')':'Añadir al carrito'}</button><button class="lst" onclick="tl(${i})">${list[i]?'♥ En mi lista':'+ Agregar a mi lista'}</button></div>`}
 function qd(i,d){qs[i]=Math.max(1,(qs[i]||1)+d);render()}
@@ -356,7 +368,9 @@ setInterval(()=>{if($('bn').firstChild){sl=(sl+1)%SL.length;banner()}},5000);
 const X='<button class="x" onclick="close_()" aria-label="Cerrar">✕</button>';
 
 function adm(){show(`${X}<h2>Panel de administrador</h2><p class="sub">${sb?'Los cambios se guardan en tu base de datos.':'Modo demo: se guardan solo en este navegador.'}</p><div class="tabs" style="grid-template-columns:repeat(3,1fr)"><button class="${at==0?'on':''}" onclick="at=0;ed=null;adm()">PRODUCTOS</button><button class="${at==1?'on':''}" onclick="rd();at=1;ed=null;adm()">DEPTOS.</button><button class="${at==2?'on':''}" onclick="rd();at=2;ed=null;adm()">CUENTAS</button></div>${at==2?admC():at==1?admD():ed!==null?admF():admP()}<button class="btn s" onclick="outA()">Cerrar sesión</button><button class="btn s" onclick="nightSim=nightSim===null?true:nightSim===true?false:null;adm()">Simular hora del delivery: ${nightSim===null?'automática':nightSim?'después de 9 pm':'antes de 9 pm'}</button>${sb?'':'<button class="btn s" onclick="DB.set(null).then(()=>location.reload())">Restablecer datos del demo</button>'}`)}
-function admP(){return `<button class="btn" onclick="ed=-1;eimg=null;adm()">+ Nuevo producto</button><div style="margin-top:10px">${P.map((p,i)=>`<div class="arow"><div class="th">${p[8]?`<img src="${imgUrl(p[8])}" alt="">`:p[2]}</div><span style="flex:1;opacity:${p[9]===0?.4:1}">${p[0]}<br><small style="color:var(--mu)">${f(p[3])} · ${p[4]?'IVA incl.':'Exento'}${p[9]===0?' · oculto':''}</small></span><button class="mini" onclick="ed=${i};eimg=P[${i}][8]||null;adm()">Editar</button><button class="mini" onclick="P[${i}][9]=P[${i}][9]===0?1:0;save();render();adm()">${p[9]===0?'Mostrar':'Ocultar'}</button></div>`).join('')}</div>`}
+let aqv='';const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function fa(){const t=nrm(aqv.trim());let n=0;document.querySelectorAll('#al .arow').forEach(r=>{const v=!t||r.dataset.n.includes(t);r.style.display=v?'':'none';if(v)n++});const c=$('ac');if(c)c.textContent=t?n+' resultado'+(n==1?'':'s'):P.length+' productos'}
+function admP(){const t=nrm(aqv.trim());return `<button class="btn" onclick="ed=-1;eimg=null;adm()">+ Nuevo producto</button><input class="in" id="aq" type="search" placeholder="🔍 Buscar producto o marca..." value="${esc(aqv)}" oninput="aqv=this.value;fa()" style="margin-top:10px" aria-label="Buscar producto"><p class="nt" id="ac" style="margin:6px 0 0">${P.length} productos</p><div id="al" style="margin-top:6px">${P.map((p,i)=>{const k=nrm(p[0]+' '+(p[5]||''));return `<div class="arow" data-n="${esc(k)}" style="${t&&!k.includes(t)?'display:none':''}"><div class="th">${p[8]?`<img src="${imgUrl(p[8])}" alt="">`:p[2]}</div><span style="flex:1;opacity:${p[9]===0?.4:1}">${p[0]}<br><small style="color:var(--mu)">${f(p[3])} · ${p[4]?'IVA incl.':'Exento'}${p[9]===0?' · oculto':''}</small></span><button class="mini" onclick="ed=${i};eimg=P[${i}][8]||null;adm()">Editar</button><button class="mini" onclick="P[${i}][9]=P[${i}][9]===0?1:0;save();render();adm()">${p[9]===0?'Mostrar':'Ocultar'}</button></div>`}).join('')}</div>`}
 const subs=(d,s)=>'<option value="">(sin subcategoría)</option>'+d[3].map(x=>`<option value="${x[0]}" ${x[0]==s?'selected':''}>${x[1]}</option>`).join('');
 function admF(){const p=ed>=0?P[ed]:['',D[0][0],'🛒','',1,'','','',null,1],d=D.find(x=>x[0]==p[1])||D[0];
 return `<h3 style="margin:14px 0 0;font-size:16px">${ed>=0?'Editar producto':'Nuevo producto'}</h3>
@@ -481,7 +495,7 @@ async function sendPay(){if(sending)return;const b=$('b').value.trim(),r=$('r').
  sending=true;
  try{const res=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:Object.keys(cart).map(i=>({id:P[i][10],qty:cart[i]})),mode,zone,customer:user,pay:{method:pm,bank:b,ref:r},receipt:cimg})});
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'No pudimos enviar tu pedido. Intenta de nuevo.');
-  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;status();poll()}
+  order.id=j.id;order.token=j.token;order.t={...t,tot:j.total};cimg=null;for(const k in cart)delete cart[k];render();status();poll()}
  catch(e){toast(e.message)}finally{sending=false}}
 function poll(){clearInterval(pt);pt=setInterval(async()=>{if(!order||order.st!='rev'){clearInterval(pt);return}
  try{const r=await fetch('/api/status?id='+order.id+'&token='+order.token),j=await r.json();if(j.status=='aprobado'||j.status=='rechazado'){order.st=j.status=='aprobado'?'ok':'no';clearInterval(pt);status()}}catch(e){}},8000)}
@@ -501,7 +515,8 @@ function openCart(){const ks=Object.keys(cart);
  <div class="rad"><button class="${mode=='retiro'?'on':''}" onclick="mode='retiro';openCart()">🏪 Retiro en tienda<br><small style="color:var(--mu)">Sin costo</small></button><button class="${mode=='domicilio'?'on':''}" onclick="mode='domicilio';openCart()">🛵 A domicilio<br><small style="color:var(--mu)">Guatire y Guarenas</small></button></div>${zoneHtml()}
  <div class="inv"><div class="line"><span>Subtotal (sin IVA)</span><span>${f(t.sub-t.iva)}</span></div><div class="line"><span>IVA 16% (incluido en los precios)</span><span>${f(t.iva)}</span></div>${t.d?`<div class="line"><span>Delivery ${zone}${isNight()?' (recargo 60%)':''}</span><span>${f(t.d)}</span></div>`:''}
  <div class="line tot"><span>Total</span><span>${f(t.tot)}</span></div><div class="line"><span>Tasa ${RATE.toFixed(2).replace('.',',')}</span><span>${bs(t.tot)}</span></div></div>
- <button class="btn" onclick="checkout()">Continuar con mi pedido</button>`)}
+ <button class="btn" onclick="checkout()">Continuar con mi pedido</button><button class="vac" onclick="vaciar()">🗑️ Vaciar carrito</button>`)}
+function vaciar(){if(!confirm('¿Eliminar todos los productos del carrito?'))return;for(const k in cart)delete cart[k];render();close_();toast('Carrito vacío')}
 
 const PM={'Pago Móvil':[['Banco','Banco de Venezuela (0102)'],['Teléfono','0414-5550123'],['RIF','J-12345678-9']],'Transferencia':[['Banco','Banesco'],['Cuenta','0134-0000-00-0000000000'],['Titular','M&R Mini-Market C.A.'],['RIF','J-12345678-9']],'USDT Binance':[['Red','TRC20 (TRON)'],['Dirección','TDEMO-reemplazar-por-tu-direccion'],['Binance Pay ID','000000000'],['Aviso','Envía solo USDT por la red TRC20']]};
 function status(){const o=order,ok=o.st=='ok',no=o.st=='no';
