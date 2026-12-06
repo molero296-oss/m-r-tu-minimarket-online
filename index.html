@@ -269,12 +269,14 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 .zv small{color:var(--mu)}
 .zx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;float:none}
 .ci{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px;margin-right:10px;flex:none}
+.tc{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border:1px solid #0f7fa6;border-radius:14px;background:#0c1c3e;font-size:13px}
+.tc b{color:var(--cy);font-size:16px}.tc small{color:var(--mu);display:block;font-size:11px}
 .vac{background:none;border:1px solid #ff4d6d;color:#ff8fa3;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:600;margin-top:12px;width:100%}
 </style></head><body>
 <div class="wrap">
 <div class="top"><div class="row"><button class="bg" onclick="openDr()" aria-label="Menú">☰</button><div class="logo"><svg width="40" height="34" viewBox="0 0 46 40" fill="none" stroke="#00f5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h30M6 15h24M10 22h20M36 4l-4 24H14L10 4H2"/><circle cx="16" cy="34" r="3"/><circle cx="30" cy="34" r="3"/></svg><b>M&amp;R</b><small>TU MINI-MARKET<br>ON LINE</small></div><button class="bg cartb" onclick="openCart()" aria-label="Carrito">🛒<i id="cb">0</i></button><button class="bg" id="avatar" aria-label="Administrador">⚙️</button></div>
 <div class="search"><input id="q" placeholder="Buscar en M&amp;R..." aria-label="Buscar"><span>🔍</span></div></div>
-<div class="wrap"><div id="home"><div id="bn" style="margin-top:16px"></div>
+<div class="wrap"><div id="home"><div id="tc" class="tc"></div><div id="bn" style="margin-top:16px"></div>
 <div class="promos"><button class="pb" id="pb1" onclick="pick('viveres')"><span>🍚</span>Nuevo arroz y pastas</button><button class="pb" id="pb2" onclick="pick('Ofertas')"><span>🏷️</span>Descubre lo nuevo para ti</button></div>
 <h3 class="sec">Categorías</h3><div class="cg" id="cg"></div></div><div id="list"></div></div>
 <nav><button class="on" onclick="pick('Todo')"><span>🏠</span>Inicio</button><button onclick="openDr()"><span>▦</span>Categorías</button><button onclick="pick('Ofertas')"><span>🏷️</span>Ofertas</button><button onclick="openCart()"><span>🛒</span>Mi Carrito<small id="nc">(0 items - $0,00)</small></button><button onclick="openAuth()"><span>⚙️</span><b id="np" style="font-weight:500">Admin</b></button></nav>
@@ -289,7 +291,7 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
 <script src="config.js"></script>
 <script>
-let RATE=917.78,IVA=.16,DELIVERY=2;
+let RATE=917.78,IVA=.16,DELIVERY=2,RDATE=0;
 const DEMO_D=[
 ['viveres','Víveres y Granos','🌽',[['harinas','Harinas'],['arroz','Arroz'],['pastas','Pastas'],['granos','Granos'],['azucar-sal','Azúcar y sal'],['avena-cereales','Avena y cereales'],['condimentos','Condimentos']]],
 ['enlatados','Enlatados y Conservas','🥫',[['atun-sardinas','Atún y sardinas'],['diablitos-carnes','Diablitos y carnes'],['vegetales-enlatados','Vegetales enlatados'],['frutas-almibar','Frutas en almíbar'],['salsas-frascos','Salsas y frascos']]],
@@ -378,6 +380,9 @@ function promos(){[['pb1','promo-1.jpg'],['pb2','promo-2.jpg']].forEach(([id,u])
 function zoom(i){const p=P[i];if(!p||!p[8])return;const im=$('zi');im.classList.remove('z');im.src=imgUrl(p[8]);$('zn').textContent=p[0];$('zv').classList.add('show')}
 function zt(im){im.classList.toggle('z');const w=$('zw');requestAnimationFrame(()=>{w.scrollLeft=(im.offsetWidth-w.clientWidth)/2;w.scrollTop=(im.offsetHeight-w.clientHeight)/2})}
 function zc(){$('zv').classList.remove('show')}
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function rateBox(){const e=$('tc');if(!e)return;let d='';if(RDATE>=20200101){const y=Math.floor(RDATE/10000),m=Math.floor(RDATE/100)%100,dd=RDATE%100;d=`<small>Tasa BCV del ${dd} de ${MES[m-1]} de ${y}</small>`}else d='<small>Tasa BCV</small>';
+ e.innerHTML=`<span>💵 Dólar del día${d}</span><b>Bs. ${RATE.toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2})}</b>`}
 function banner(){const s=SL[sl],fo=ph(s[4])===true;$('bn').innerHTML=`<div class="banner${fo?' ph':''}" style="margin:0${fo?`;background-image:linear-gradient(90deg,#020817f0 0%,#020817a6 55%,#02081733 100%),url(${s[4]})`:''}"><div><h2>${s[0]}</h2><ul><li>${s[1]}</li><li>${s[2]}</li></ul><div class="dots">${SL.map((_,j)=>`<i class="${j==sl?'on':''}" onclick="sl=${j};banner()"></i>`).join('')}</div></div><div class="em">${s[3]}</div></div>`}
 function openDr(){drawer();$('dr').classList.add('show')}
 function dc(){$('dr').classList.remove('show')}
@@ -502,7 +507,7 @@ async function loadRemote(){
  D=d.data.map(x=>[x.id,x.name,x.emoji||'🛒',s.data.filter(y=>y.department_id==x.id).map(y=>[y.id,y.name]),x.active?1:0]);
  P=p.data.map(x=>[x.name,x.department_id,x.emoji||'🛒',+x.price,x.has_iva?1:0,x.brand||'',x.tag||'',x.subcategory_id||'',x.image_path||'',x.active?1:0,x.id]);
  ACC=a.data.map(x=>({id:x.id,m:x.method,t:x.details,on:x.active?1:0}));
- c.data.forEach(r=>{const v=+r.value;if(r.key=='tasa_bs')RATE=v;if(r.key=='cash_discount')CASHD=v;if(r.key=='iva')IVA=v;if(r.key=='delivery_guatire')ZONES.Guatire=v;if(r.key=='delivery_guarenas')ZONES.Guarenas=v;if(r.key=='night_surcharge')NIGHT.s=v;if(r.key=='night_from')NIGHT.from=v;if(r.key=='night_to')NIGHT.to=v})}
+ c.data.forEach(r=>{const v=+r.value;if(r.key=='tasa_bs')RATE=v;if(r.key=='tasa_fecha')RDATE=v;if(r.key=='cash_discount')CASHD=v;if(r.key=='iva')IVA=v;if(r.key=='delivery_guatire')ZONES.Guatire=v;if(r.key=='delivery_guarenas')ZONES.Guarenas=v;if(r.key=='night_surcharge')NIGHT.s=v;if(r.key=='night_from')NIGHT.from=v;if(r.key=='night_to')NIGHT.to=v})}
 async function sync(){
  const ck=r=>{if(r.error)throw r.error;return r};
  P.forEach(p=>{if(p[7]&&!(D.find(d=>d[0]==p[1])||[0,0,0,[]])[3].some(s=>s[0]==p[7]))p[7]=''});
@@ -601,7 +606,7 @@ $('q').addEventListener('input',render);$('avatar').onclick=openAuth;
   sb=supabase.createClient(window.SUPA_URL,window.SUPA_KEY);
   try{await loadRemote()}catch(e){console.error(e);$('home').style.display='none';$('list').innerHTML='<p style="color:var(--mu)">No pudimos cargar la tienda. Revisa tu conexión e intenta de nuevo en unos minutos.</p>';return}
  }else{const s=await DB.get();if(s&&s.D&&s.P){D=s.D;P=s.P;if(s.ACC)ACC=s.ACC}}
- render();banner();promos();cgrid();
+ render();banner();promos();rateBox();cgrid();
  if(sb){const {data}=await sb.auth.getSession();if(data.session){const {data:pr}=await sb.from('profiles').select('is_admin').eq('id',data.session.user.id).single();if(pr&&pr.is_admin){isA=true;try{await loadRemote();render();cgrid()}catch(e){}}}}
 })();
 </script></body></html>
