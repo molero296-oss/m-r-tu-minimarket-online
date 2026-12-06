@@ -79,7 +79,10 @@ export default async function handler(req, res) {
     }
     sub = r2(sub); iva = r2(iva);
     const disc = isCash ? r2((sub + d) * CASHD) : 0;
-    const total = r2(sub + d - disc), base = r2(sub - iva);
+    const total = r2(sub + d - disc);
+    // Con descuento en divisas, el IVA y el delivery se calculan sobre los montos ya rebajados.
+    if (disc) { iva = r2(iva * (1 - CASHD)); d = r2(d * (1 - CASHD)); }
+    const base = r2(total - d - iva);
     if (isCash && cashGiven + 0.001 < total) throw new HttpErr(400, `El monto con el que pagas no cubre el total de $${total.toFixed(2)}.`);
     const vuelto = isCash ? r2(cashGiven - total) : 0;
 
@@ -107,7 +110,7 @@ export default async function handler(req, res) {
       return `🛒 <b>NUEVO PEDIDO #${oid}</b>\n👤 ${esc(name)}\n📞 ${esc(phone)}` + (email ? `\n📧 ${esc(email)}` : '') +
         (mode === 'domicilio' ? `\n🛵 Domicilio · ${esc(zone)}${night ? ' (recargo nocturno)' : ''}\n📍 ${esc(addr)}` : '\n🏪 Retiro en tienda') +
         `\n\n${lines.join('\n')}\n\nSubtotal sin IVA: $${base.toFixed(2)}\nIVA incluido: $${iva.toFixed(2)}` + (d ? `\nDelivery: $${d.toFixed(2)}` : '') +
-        (disc ? `\nDescuento divisas: −$${disc.toFixed(2)}` : '') +
+        (disc ? `\n(Ya incluye descuento divisas: −$${disc.toFixed(2)})` : '') +
         `\n<b>TOTAL: $${total.toFixed(2)}</b> (${money})\n\n` +
         (isCash
           ? `💵 <b>Efectivo en divisas</b>\n🔢 Serial: ${esc(serial)}\nPaga con: $${cashGiven.toFixed(2)}` + (vuelto > 0 ? ` → <b>vuelto $${vuelto.toFixed(2)}</b>` : ' (monto exacto)') +
