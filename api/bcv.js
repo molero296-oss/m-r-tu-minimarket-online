@@ -11,7 +11,9 @@ export default async function handler(req, res) {
     const j = await r.json();
     const tasa = Math.round(Number(j.promedio) * 100) / 100;
     if (!(tasa > 1)) throw new Error('Tasa inválida: ' + j.promedio);
-    const { error } = await sb.from('settings').upsert({ key: 'tasa_bs', value: tasa }, { onConflict: 'key' });
+    // Fecha de la tasa como número AAAAMMDD (hora de Venezuela), p. ej. 20261206
+    const fecha = Number(new Date(j.fechaActualizacion || Date.now()).toLocaleDateString('en-CA', { timeZone: 'America/Caracas' }).replaceAll('-', ''));
+    const { error } = await sb.from('settings').upsert([{ key: 'tasa_bs', value: tasa }, { key: 'tasa_fecha', value: fecha }], { onConflict: 'key' });
     if (error) throw error;
     return res.status(200).json({ ok: true, tasa, fecha: j.fechaActualizacion });
   } catch (e) {
