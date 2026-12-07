@@ -4,7 +4,9 @@ const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_R
 
 export default async function handler(req, res) {
   // Solo Vercel Cron (o quien tenga el CRON_SECRET) puede ejecutar esto.
-  if (process.env.CRON_SECRET && req.headers.authorization !== 'Bearer ' + process.env.CRON_SECRET) return res.status(401).end();
+  const sec = process.env.CRON_SECRET;
+  // Vercel Cron envía el secreto en el encabezado; para probar a mano desde el navegador: /api/bcv?key=TU_CRON_SECRET
+  if (sec && req.headers.authorization !== 'Bearer ' + sec && req.query.key !== sec) return res.status(401).json({ ok: false, error: 'No autorizado: falta ?key=' });
   try {
     const r = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', { headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error('DolarAPI respondió ' + r.status);
