@@ -2,7 +2,8 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>M&R · Tu mini-market on line</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,900&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23041233'/%3E%3Cpath d='M10 16h7l6 26h26l5-18H19' fill='none' stroke='%2300f5ff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='51' r='4' fill='%2300f5ff'/%3E%3Ccircle cx='46' cy='51' r='4' fill='%2300f5ff'/%3E%3Ccircle cx='30' cy='19' r='6' fill='%23ff6a00'/%3E%3Cellipse cx='41' cy='20' rx='6' ry='4.5' fill='%2318c8ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,900&family=Gelasio:ital,wght@1,700&display=swap">
 <style>
 :root{--bg:#020817;--card:#0c1a3a;--line:#00b7ff;--cy:#00f5ff;--cy2:#18c8ff;--or:#ff6a00;--tx:#f0f8ff;--mu:#8fb3d9;--ok:#39ff88;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -272,9 +273,17 @@ select.in option{background:#0c1c3e;color:var(--tx)}
 .tc{margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border:1px solid #0f7fa6;border-radius:14px;background:#0c1c3e;font-size:13px}
 .tc b{color:var(--cy);font-size:16px}.tc small{color:var(--mu);display:block;font-size:11px}
 .vac{background:none;border:1px solid #ff4d6d;color:#ff8fa3;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:600;margin-top:12px;width:100%}
+.top .logo{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.top .logo .lc{width:58px;height:44px;flex:none;filter:drop-shadow(0 0 5px #00f5ff99)}
+.top .logo .lt{display:flex;flex-direction:column;min-width:0}
+.top .logo b{font:italic 700 38px/1 Gelasio,Georgia,serif;letter-spacing:-1.5px;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#00f5ff;text-shadow:0 0 8px #00f5ffaa,0 0 18px #00f5ff55;filter:none}
+.top .logo b i{font-style:italic;color:#ff6a00;text-shadow:0 0 8px #ff6a00aa,0 0 18px #ff6a0055}
+.top .logo small{font:italic 700 10px/1.1 Gelasio,Georgia,serif;letter-spacing:.2px;color:#00f5ff;text-shadow:0 0 6px #00f5ff66;margin:3px 0 0;white-space:nowrap}
+.top .logo small u{display:inline-block;width:5px;height:5px;border-radius:50%;background:#ff6a00;vertical-align:middle;margin-left:2px;text-decoration:none}
+@media(max-width:360px){.top .logo .lc{width:46px;height:35px}.top .logo b{font-size:32px}.top .logo small{font-size:9px}}
 </style></head><body>
 <div class="wrap">
-<div class="top"><div class="row"><button class="bg" onclick="openDr()" aria-label="Menú">☰</button><div class="logo"><svg width="40" height="34" viewBox="0 0 46 40" fill="none" stroke="#00f5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h30M6 15h24M10 22h20M36 4l-4 24H14L10 4H2"/><circle cx="16" cy="34" r="3"/><circle cx="30" cy="34" r="3"/></svg><b>M&amp;R</b><small>TU MINI-MARKET<br>ON LINE</small></div><button class="bg cartb" onclick="openCart()" aria-label="Carrito">🛒<i id="cb">0</i></button><button class="bg" id="avatar" aria-label="Administrador">⚙️</button></div>
+<div class="top"><div class="row"><button class="bg" onclick="openDr()" aria-label="Menú">☰</button><div class="logo"><svg class="lc" viewBox="0 0 200 150" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M30 28H52L70 108H162L178 50H58" stroke="#00f5ff" stroke-width="9"/><path d="M66 70H172M72 90H166M84 50V108M104 50V108M124 50V108M144 50V108M162 50V108" stroke="#00f5ff" stroke-width="4.5" opacity=".85"/><path d="M8 62H34M0 80H28" stroke="#18c8ff" stroke-width="7"/><path d="M10 98H30" stroke="#ff6a00" stroke-width="7"/></g><circle cx="86" cy="130" r="11" fill="#00f5ff"/><circle cx="148" cy="130" r="11" fill="#00f5ff"/><ellipse cx="82" cy="40" rx="20" ry="14" fill="#18c8ff"/><circle cx="116" cy="36" r="17" fill="#ff6a00"/><path d="M116 20q-2-14 10-16q2 12-10 16z" fill="#39ff88"/><path d="M150 20L170 46L156 50Z" fill="#ff8a1f"/><path d="M154 24q-2-14 8-14M156 24q8-12 18-6M154 26q16-6 16 6" stroke="#39ff88" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div class="lt"><b>M<i>&amp;</i>R</b><small>Tu Mini Market Online <u></u></small></div></div><button class="bg cartb" onclick="openCart()" aria-label="Carrito">🛒<i id="cb">0</i></button><button class="bg" id="avatar" aria-label="Administrador">⚙️</button></div>
 <div class="search"><input id="q" placeholder="Buscar en M&amp;R..." aria-label="Buscar"><span>🔍</span></div></div>
 <div class="wrap"><div id="home"><div id="tc" class="tc"></div><div id="bn" style="margin-top:16px"></div>
 <div class="promos"><button class="pb" id="pb1" onclick="pick('viveres')"><span>🍚</span>Nuevo arroz y pastas</button><button class="pb" id="pb2" onclick="pick('Ofertas')"><span>🏷️</span>Descubre lo nuevo para ti</button></div>
