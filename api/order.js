@@ -6,6 +6,7 @@ const TG = 'https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN;
 const CASH = 'Efectivo $';
 const METHODS = ['Pago Móvil', 'Transferencia', 'USDT Binance', CASH];
 const r2 = n => Math.round(n * 100) / 100;
+const fmtQty = (w, q) => w ? (q < 1 ? Math.round(q * 1000) + ' g' : String(q).replace('.', ',') + ' kg') : String(q);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 class HttpErr extends Error { constructor(s, m) { super(m); this.s = s; } }
 
@@ -50,13 +51,22 @@ export default async function handler(req, res) {
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 80) throw new HttpErr(400, 'Tu carrito está vacío.');
     const qty = new Map();
     for (const it of b.items) {
-      const n = Math.floor(+it.qty);
-      if (!/^[0-9a-f-]{36}$/i.test(String(it.id)) || !(n >= 1 && n <= 99)) throw new HttpErr(400, 'Carrito inválido.');
-      qty.set(it.id, (qty.get(it.id) || 0) + n);
+      const n = r2(+it.qty);
+      if (!/^[0-9a-f-]{36}$/i.test(String(it.id)) || !(n > 0 && n <= 99)) throw new HttpErr(400, 'Carrito inválido.');
+      qty.set(it.id, r2((qty.get(it.id) || 0) + n));
     }
-    const { data: prods, error: pe } = await sb.from('products').select('id,name,price,has_iva').in('id', [...qty.keys()]).eq('active', true);
+    const { data: prods, error: pe } = await sb.from('products').select('id,name,price,has_iva,sold_by_weight').in('id', [...qty.keys()]).eq('active', true);
     if (pe) throw pe;
     if (prods.length !== qty.size) throw new HttpErr(409, 'Algún producto ya no está disponible. Actualiza la página.');
+    // Cantidades: por unidad = entero 1–99; por peso = kg en pasos de 250 g, entre 0,25 y 20 kg.
+    const WID = new Set();
+    for (const pr of prods) {
+      const q = qty.get(pr.id);
+      if (pr.sold_by_weight) {
+        WID.add(pr.id);
+        if (!(q >= 0.25 && q <= 20) || Math.abs(q * 4 - Math.round(q * 4)) > 1e-9) throw new HttpErr(400, 'Peso inválido en "' + pr.name + '".');
+      } else if (!Number.isInteger(q) || q < 1 || q > 99) throw new HttpErr(400, 'Carrito inválido.');
+    }
     const { data: st, error: se } = await sb.from('settings').select('*');
     if (se) throw se;
     const S = Object.fromEntries(st.map(x => [x.key, x.value]));
@@ -105,7 +115,7 @@ export default async function handler(req, res) {
     // Aviso a Telegram con botones Aprobar / Rechazar
     const money = isCash ? 'efectivo en $' : method === 'USDT Binance' ? total.toFixed(2) + ' USDT' : 'Bs. ' + (total * RATE).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const caption = n => {
-      const lines = rows.slice(0, n).map(r => `${r.qty} × ${esc(r.name.slice(0, 35))}`);
+      const lines = rows.slice(0, n).map(r => `${WID.has(r.product_id) ? fmtQty(true, r.qty) + ' de' : r.qty + ' ×'} ${esc(r.name.slice(0, 35))}`);
       if (rows.length > n) lines.push(`… y ${rows.length - n} más`);
       return `🛒 <b>NUEVO PEDIDO #${oid}</b>\n👤 ${esc(name)}\n📞 ${esc(phone)}` + (email ? `\n📧 ${esc(email)}` : '') +
         (mode === 'domicilio' ? `\n🛵 Domicilio · ${esc(zone)}${night ? ' (recargo nocturno)' : ''}\n📍 ${esc(addr)}` : '\n🏪 Retiro en tienda') +
